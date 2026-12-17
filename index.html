@@ -1,0 +1,1594 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MATSUO ADD PLANNER</title>
+  <meta name="theme-color" content="#120d10" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MATSUO" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="format-detection" content="telephone=no" />
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #10090d;
+      --bg-elevated: #1b1015;
+      --card: #28151c;
+      --card-hover: #351b24;
+      --burgundy: #8d3e50;
+      --burgundy-soft: rgba(141, 62, 80, 0.32);
+      --gold: #d78c9a;
+      --gold-soft: rgba(215, 140, 154, 0.15);
+      --text: #f3ece7;
+      --muted: #b49ba1;
+      --border: rgba(215, 140, 154, 0.22);
+      --success: #4f9a75;
+      --success-soft: rgba(79, 154, 117, 0.18);
+      --warning: #d4a359;
+      --warning-soft: rgba(212, 163, 89, 0.16);
+      --danger: #b54552;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, rgba(110, 31, 45, 0.28), transparent 45%), var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 92px;
+    }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(17, 13, 15, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px 12px;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-seal {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--gold);
+      background: linear-gradient(135deg, var(--burgundy), #2c0f15);
+      display: grid;
+      place-items: center;
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text);
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--gold);
+      margin-top: 1px;
+    }
+
+    .role-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--gold-soft);
+      color: var(--gold);
+      white-space: nowrap;
+    }
+
+    .role-badge.pending {
+      background: var(--warning-soft);
+      color: var(--warning);
+      border-color: rgba(212, 163, 89, 0.4);
+    }
+
+    .msk-bar {
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 14px 14px 20px;
+    }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* Day Strip */
+    .day-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 4px 2px 10px;
+      scrollbar-width: none;
+    }
+    .day-strip::-webkit-scrollbar { display: none; }
+
+    .day-pill {
+      flex: 0 0 auto;
+      min-width: 58px;
+      padding: 9px 8px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text);
+      text-align: center;
+      cursor: pointer;
+    }
+    .day-pill.active {
+      background: linear-gradient(160deg, var(--burgundy), #3d121a);
+      border-color: var(--gold);
+      box-shadow: 0 4px 16px rgba(110, 31, 45, 0.45);
+    }
+    .day-pill .dow { font-size: 10px; text-transform: uppercase; color: var(--muted); }
+    .day-pill.active .dow { color: var(--gold); }
+    .day-pill .num { font-size: 17px; font-weight: 700; margin: 2px 0; }
+    .day-pill .dots { display: flex; justify-content: center; gap: 3px; min-height: 6px; }
+    .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--gold); }
+    .dot.done { background: var(--success); }
+
+    /* Filters */
+    .filters {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 4px 0 12px;
+      scrollbar-width: none;
+    }
+    .filters::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: 0 0 auto;
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    .day-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 6px 0 12px;
+    }
+    .day-heading h2 { margin: 0; font-size: 17px; font-weight: 700; }
+    .day-heading span { font-size: 12px; color: var(--muted); }
+
+    .btn {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: 0.15s;
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--burgundy), #4d1620); border-color: var(--gold); color: var(--text); }
+    .btn-gold { background: var(--gold); color: #16100d; border-color: var(--gold); }
+    .btn-ghost { background: rgba(255, 255, 255, 0.04); color: var(--text); }
+    .btn-success { background: var(--success-soft); border-color: rgba(79, 154, 117, 0.55); color: #a9e5c6; }
+    .btn-danger { background: rgba(181, 69, 82, 0.16); border-color: rgba(181, 69, 82, 0.45); color: #f3a6ae; }
+    .tiny-btn { padding: 5px 9px; font-size: 11px; border-radius: 8px; }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+    }
+    .card.done {
+      border-color: rgba(79, 154, 117, 0.45);
+      background: linear-gradient(180deg, rgba(79, 154, 117, 0.09), var(--card));
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .project-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gold);
+      background: var(--gold-soft);
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin-bottom: 4px;
+    }
+    .type-pill {
+      display: inline-block;
+      font-size: 10px;
+      color: #e6d7d2;
+      background: rgba(255,255,255,0.08);
+      padding: 2px 7px;
+      border-radius: 5px;
+      margin-left: 4px;
+    }
+    .card-meta { font-size: 12px; color: var(--muted); }
+    .time-badge {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      background: var(--burgundy-soft);
+      border: 1px solid rgba(201, 166, 107, 0.28);
+      padding: 4px 9px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+    .ad-text {
+      background: rgba(0, 0, 0, 0.25);
+      border-left: 2px solid var(--gold);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text);
+      white-space: pre-wrap;
+      margin: 10px 0;
+    }
+    .media-preview {
+      margin: 10px 0;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #0d090b;
+    }
+    .media-preview img, .media-preview video {
+      width: 100%;
+      max-height: 260px;
+      object-fit: cover;
+      display: block;
+    }
+    .media-caption {
+      font-size: 11px;
+      color: var(--muted);
+      padding: 6px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid rgba(255,255,255,0.06);
+    }
+    .ad-note { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+    .done-banner {
+      background: var(--success-soft);
+      border: 1px solid rgba(79, 154, 117, 0.4);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: #c2f0d8;
+      margin-bottom: 10px;
+    }
+    .card-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .card-actions .btn { flex: 1 1 auto; padding: 8px 10px; font-size: 12px; }
+
+    /* Stats & Journal */
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    .stat-box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .stat-num { font-size: 24px; font-weight: 700; color: var(--gold); }
+    .stat-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .log-item { border-bottom: 1px solid rgba(255, 255, 255, 0.06); padding: 10px 0; font-size: 12px; }
+    .log-item:last-child { border-bottom: none; }
+    .log-time { color: var(--gold); font-weight: 600; }
+
+    /* Forms */
+    label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 5px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+    }
+    textarea { min-height: 92px; resize: vertical; }
+
+    .upload-box {
+      border: 1px dashed var(--gold);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      background: rgba(201, 166, 107, 0.05);
+      margin-top: 6px;
+    }
+    .upload-box input[type="file"] { display: none; }
+
+    /* Roles & Permissions */
+    .user-row {
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 13px;
+    }
+    .user-row:last-child { border-bottom: none; }
+    .user-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .perm-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+    }
+    .perm-tag {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.06);
+      color: var(--muted);
+    }
+    .perm-tag.on {
+      background: var(--gold-soft);
+      color: var(--gold);
+    }
+    .perm-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text);
+      margin: 8px 0;
+    }
+    .perm-check input { width: auto; }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: rgba(17, 13, 15, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+      z-index: 40;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted);
+      font-size: 11px; display: flex; flex-direction: column;
+      align-items: center; gap: 3px; padding: 4px 12px; cursor: pointer;
+    }
+    .nav-btn.active { color: var(--gold); font-weight: 600; }
+    .nav-icon { font-size: 18px; line-height: 1; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none; align-items: flex-end; justify-content: center;
+      z-index: 100; padding: 12px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 520px; max-height: 90vh;
+      overflow-y: auto; background: var(--card);
+      border: 1px solid var(--gold); border-radius: 20px; padding: 18px;
+    }
+    .modal h3 { margin: 0 0 8px; font-size: 17px; color: var(--gold); }
+    .modal-actions { display: flex; gap: 8px; margin-top: 14px; }
+    .modal-actions .btn { flex: 1; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%);
+      background: #2b1d22; border: 1px solid var(--gold); color: var(--text);
+      padding: 9px 14px; border-radius: 999px; font-size: 12px;
+      display: none; z-index: 120; white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .toast.show { display: block; }
+
+    .empty-state {
+      text-align: center; padding: 34px 16px; color: var(--muted);
+      font-size: 13px; border: 1px dashed var(--border); border-radius: var(--radius);
+    }
+
+    .pending-box {
+      background: var(--warning-soft);
+      border: 1px solid rgba(212, 163, 89, 0.45);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+
+    /* Mini App polish + connection states */
+    body { padding-top: env(safe-area-inset-top); padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+    .app-header { padding-top: calc(14px + env(safe-area-inset-top)); }
+    .brand-seal { box-shadow: 0 0 0 3px rgba(201,166,107,.08), 0 5px 18px rgba(110,31,45,.35); }
+    .connection-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px; }
+    .connection-status { display:inline-flex; align-items:center; gap:7px; color:var(--muted); font-size:11px; }
+    .connection-status::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--warning); box-shadow:0 0 0 3px rgba(212,163,89,.12); }
+    .connection-status.online::before { background:var(--success); box-shadow:0 0 0 3px rgba(79,154,117,.12); }
+    .connection-status.error::before { background:var(--danger); box-shadow:0 0 0 3px rgba(181,69,82,.12); }
+    .bot-link { border:1px solid var(--border); background:var(--gold-soft); color:var(--gold); border-radius:999px; padding:6px 10px; font-size:11px; font-weight:650; }
+    .system-notice { display:none; margin:12px 0; padding:11px 12px; border:1px solid rgba(212,163,89,.38); background:var(--warning-soft); color:#f0d7ae; border-radius:12px; font-size:12px; line-height:1.45; }
+    .system-notice.show { display:block; }
+    .system-notice strong { color:#ffe7bd; }
+    .section-heading { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:4px 0 12px; }
+    .section-heading h2 { margin:0; font-size:18px; }
+    .section-kicker { color:var(--gold); font-size:10px; letter-spacing:.12em; text-transform:uppercase; margin-bottom:4px; }
+    .btn, .chip, .nav-btn, .day-pill { touch-action:manipulation; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+    .bottom-nav { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+    .nav-btn { min-width:0; flex:1; padding-left:4px; padding-right:4px; }
+    .nav-btn.active .nav-icon { filter:drop-shadow(0 0 7px rgba(201,166,107,.45)); }
+    .modal-backdrop { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+    @media (max-width:380px) { .brand-title { font-size:13px; } .role-badge { font-size:10px; padding:4px 7px; } .container { padding-left:11px; padding-right:11px; } }
+
+
+    .home-hero { position:relative; overflow:hidden; min-height:154px; margin:4px 0 16px; padding:22px 18px; border:1px solid rgba(215,140,154,.25); border-radius:20px; background:radial-gradient(circle at 82% 30%,rgba(226,151,164,.28),transparent 25%),linear-gradient(125deg,#391720,#170d12 72%); box-shadow:0 14px 34px rgba(0,0,0,.24); }
+    .home-hero:after { content:"✿  ✿  ✿"; position:absolute; right:12px; bottom:10px; color:rgba(232,163,175,.22); font-size:26px; letter-spacing:9px; transform:rotate(-14deg); }
+    .hero-kicker,.section-kicker { color:#df9eaa; font-size:9px; letter-spacing:.18em; font-weight:700; }
+    .hero-title { margin-top:10px; font-family:Georgia,serif; font-size:24px; line-height:1.13; letter-spacing:.02em; }
+    .hero-title span { color:#e4a0ac; }
+    .hero-subtitle { margin-top:10px; color:#c7aab0; font-size:11px; }
+    .hero-mark { position:absolute; right:25px; top:34px; color:rgba(239,185,194,.28); font-family:serif; font-size:70px; }
+    .section-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:5px 0 14px; }
+    .section-heading h2 { margin:2px 0 0; font-size:19px; }
+    .profile-heading { text-align:center; padding:18px 10px 20px; margin-bottom:12px; border-radius:18px; background:radial-gradient(circle at 50% 0,rgba(215,140,154,.18),transparent 65%),#1d1016; }
+    .profile-heading h2 { margin:10px 0 4px; font-size:18px; }
+    .profile-heading p { margin:0; color:var(--muted); font-size:12px; }
+    .profile-seal { width:58px;height:58px;margin:auto;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--gold);font-size:28px;background:rgba(215,140,154,.08); }
+    .materials-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px; }
+    .material-tile { overflow:hidden;border:1px solid var(--border);border-radius:13px;background:var(--card);cursor:pointer; }
+    .material-tile img,.material-tile video { display:block;width:100%;height:130px;object-fit:cover;background:#10090d; }
+    .material-tile .material-info { padding:8px;font-size:11px; }
+    .material-tile .material-info strong { display:block;color:var(--text);margin-bottom:3px; }
+    .task-row { padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--card);margin-bottom:9px; }
+    .task-row.done { opacity:.72; }
+    .task-row .task-top { display:flex;justify-content:space-between;gap:8px;align-items:flex-start; }
+    .task-row .task-name { font-size:13px;font-weight:650;line-height:1.35; }
+    .task-row .task-meta { color:var(--muted);font-size:11px;margin-top:5px; }
+    .task-row .task-actions { display:flex;gap:6px;margin-top:10px; }
+    .task-row .task-actions .btn { flex:1; }
+    .nav-add .nav-icon { display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#d78c9a;color:#27131a;font-size:25px;line-height:1; }
+    .nav-btn { padding-top:2px; }
+    @media(min-width:700px){.materials-grid{grid-template-columns:repeat(3,minmax(0,1fr));}.material-tile img,.material-tile video{height:170px;}}
+  </style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="header-top">
+      <div class="brand">
+        <div class="brand-seal">松</div>
+        <div>
+          <div class="brand-title">MATSUO ADD PLANNER</div>
+          <div class="brand-sub" id="currentUserLabel">Проверка профиля…</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;"><button class="bot-link" id="openNotificationsBtn" type="button" aria-label="Уведомления">♧</button><div class="role-badge" id="roleBadge">Команда</div></div>
+    </div>
+    <div class="msk-bar">
+      <span id="mskClock">МСК: --:--</span>
+      <span>Рабочие сутки: 06:00–05:59</span>
+    </div>
+    <div class="connection-row">
+      <span class="connection-status" id="connectionStatus">Проверка соединения…</span>
+      <button class="bot-link" id="openBotBtn" type="button">Открыть бота ↗</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="system-notice" id="systemNotice" role="status" aria-live="polite"></div>
+    <!-- TAB 1: ПЛАН НА 14 ДНЕЙ -->
+    <section id="tab-home" class="section active">
+      <div class="home-hero"><div class="hero-kicker">MATSUO · PLANNING SPACE</div><div class="hero-title">Планируй красиво.<br><span>Публикуй вовремя.</span></div><div class="hero-subtitle">Планирование · Команда · Контроль</div><div class="hero-mark">松</div></div>
+      <div id="pendingNotice"></div>
+      <div class="day-strip" id="dayStrip"></div>
+
+      <div class="filters" id="projectFilters">
+        <button class="chip active" data-project="ALL">Все проекты</button>
+        <button class="chip" data-project="Matsuo Chat">Matsuo Chat</button>
+        <button class="chip" data-project="Matsuo KF">Matsuo KF</button>
+        <button class="chip" data-project="Matsuo Dispatch">Matsuo Dispatch</button>
+        <button class="chip" data-project="Matsuo Agency">Matsuo Agency</button>
+      </div>
+
+      <div class="day-heading">
+        <div>
+          <h2 id="selectedDayTitle">План дня</h2>
+          <span id="selectedDayCount">0 размещений</span>
+        </div>
+        <button class="btn btn-primary" id="addPostBtn" style="display:none;">+ Добавить</button>
+      </div>
+
+      <div id="postsList"></div>
+    </section>
+
+    <!-- TAB 2: КАЛЕНДАРЬ -->
+    <section id="tab-calendar" class="section">
+      <div class="section-heading"><div><div class="section-kicker">Расписание</div><h2>Календарь</h2></div><span class="role-badge">14 дней</span></div>
+      <div id="calendarDayStrip" class="day-strip"></div>
+      <div class="card"><div class="section-heading"><h2 id="calendarDateTitle">Выбранный день</h2><button class="btn btn-primary tiny-btn" id="calendarAddBtn">+ Задача</button></div><div id="calendarPosts"></div></div>
+    </section>
+
+    <!-- TAB 3: ЗАДАЧИ -->
+    <section id="tab-tasks" class="section">
+      <div class="section-heading"><div><div class="section-kicker">Командная работа</div><h2>Задачи</h2></div><button class="btn btn-primary tiny-btn" id="tasksAddBtn">+ Добавить</button></div>
+      <div class="filters" id="taskFilters"><button class="chip active" data-task-filter="all">Все</button><button class="chip" data-task-filter="today">Сегодня</button><button class="chip" data-task-filter="upcoming">Предстоящие</button><button class="chip" data-task-filter="done">Готово</button><button class="chip" data-task-filter="archive">Архив</button></div>
+      <input id="taskSearch" type="search" placeholder="Поиск по задачам и проектам" style="margin-bottom:12px;" />
+      <div id="tasksList"></div>
+    </section>
+
+    <!-- TAB 4: МАТЕРИАЛЫ -->
+    <section id="tab-materials" class="section">
+      <div class="section-heading"><div><div class="section-kicker">Библиотека команды</div><h2>Материалы</h2></div><button class="btn btn-primary tiny-btn" id="materialsAddBtn">+ Загрузить</button></div>
+      <div class="filters" id="materialFilters"><button class="chip active" data-material-filter="all">Все</button><button class="chip" data-material-filter="image">Фото</button><button class="chip" data-material-filter="video">Видео</button></div>
+      <div id="materialsGrid" class="materials-grid"></div>
+    </section>
+
+    <!-- TAB 3: ДОСТУП И НАСТРОЙКИ -->
+    <section id="tab-profile" class="section">
+      <div class="profile-heading"><div class="profile-seal">松</div><h2>Профиль и настройки</h2><p id="profileUserLabel">Ваш рабочий профиль MATSUO</p></div>
+      <div class="stats-grid"><div class="stat-box"><div class="stat-num" id="statTotal">0</div><div class="stat-label">Запланировано</div></div><div class="stat-box"><div class="stat-num" id="statDone">0</div><div class="stat-label">Опубликовано</div></div></div>
+      <div class="card"><h3 style="margin:0 0 8px;font-size:15px;color:var(--gold);">Журнал действий</h3><div id="journalList"></div></div>
+      <div class="card">
+        <h3 style="margin:0 0 6px; font-size:15px; color:var(--gold);">Профиль (Telegram @username)</h3>
+        <p style="margin:0 0 8px; font-size:12px; color:var(--muted);">
+          В Telegram личность определяется по защищённым данным Telegram. Ручной выбор пользователя доступен только в режиме предварительного просмотра вне Telegram.
+        </p>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="usernameInput" placeholder="@username" />
+          <button class="btn btn-primary" id="applyUsernameBtn">Войти</button>
+        </div>
+      </div>
+
+      <div class="card" id="rotationSettingsCard">
+        <h3 style="margin:0 0 7px; font-size:15px; color:var(--gold);">Двухнедельная ротация</h3>
+        <p style="margin:0 0 8px;font-size:12px;color:var(--muted);">Для Dispatch и KF форматы чередуются синхронно: неделя 1 — свободное фото, неделя 2 — рекламный баннер. Затем цикл повторяется.</p>
+        <label>Начало недели 1</label><input type="date" id="rotationStartInput" />
+        <button class="btn btn-primary" id="saveRotationBtn" style="width:100%;margin-top:8px;">Сохранить ротацию</button>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 7px; font-size:15px; color:var(--gold);">Связь с Telegram-ботом</h3>
+        <p style="margin:0 0 10px; font-size:12px; color:var(--muted); line-height:1.5;">Бот будет присылать напоминания, новые задачи и запросы на подтверждение. Для общей работы приложения и бота сервер должен быть подключён к единой базе данных.</p>
+        <button class="btn btn-primary" id="openBotSettingsBtn" type="button" style="width:100%;">Перейти в MATSUO-бот</button>
+      </div>
+
+      <div class="card" id="requestsCard" style="display:none;">
+        <h3 style="margin:0 0 8px; font-size:15px; color:var(--warning);">Запросы на доступ</h3>
+        <div id="requestsList"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px; font-size:15px; color:var(--gold);">Аккаунты и права доступа</h3>
+        <p style="margin:0 0 10px; font-size:12px; color:var(--muted);">
+          Владелец (@chxdemv) управляет доступом и ролями. Администратор (@bwqliji) имеет рабочие права на расписание, задачи и материалы.
+        </p>
+        <div id="rolesList"></div>
+
+        <div id="addRoleForm" style="margin-top:12px; display:none;">
+          <button class="btn btn-primary" id="openAddUserBtn" style="width:100%;">+ Добавить аккаунт</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="home"><span class="nav-icon">⌂</span><span>Главная</span></button>
+    <button class="nav-btn" data-tab="calendar"><span class="nav-icon">▦</span><span>Календарь</span></button>
+    <button class="nav-btn" data-tab="tasks"><span class="nav-icon">☷</span><span>Задачи</span></button>
+    <button class="nav-btn nav-add" id="quickAddBtn" type="button"><span class="nav-icon">＋</span><span>Добавить</span></button>
+    <button class="nav-btn" data-tab="materials"><span class="nav-icon">▧</span><span>Материалы</span></button>
+    <button class="nav-btn" data-tab="profile"><span class="nav-icon">♙</span><span>Профиль</span></button>
+  </nav>
+
+  <!-- MODAL: ADD / EDIT POST -->
+  <div class="modal-backdrop" id="postModal">
+    <div class="modal">
+      <h3 id="postModalTitle">Новое размещение</h3>
+      <input type="hidden" id="editPostId" />
+
+      <label>Дата (рабочий день МСК)</label>
+      <input type="date" id="postDate" />
+
+      <label>Время (МСК)</label>
+      <input type="time" id="postTime" value="14:00" />
+
+      <label>Проект</label>
+      <select id="postProject">
+        <option value="Matsuo Chat">Matsuo Chat</option>
+        <option value="Matsuo KF">Matsuo KF</option>
+        <option value="Matsuo Dispatch">Matsuo Dispatch</option>
+        <option value="Matsuo Agency">Matsuo Agency</option>
+      </select>
+
+      <label>Аккаунт / площадка</label>
+      <input type="text" id="postAccount" placeholder="Например: @matsuo.chat" />
+
+      <label>Ответственный (Telegram @username)</label>
+      <input type="text" id="postAssignee" placeholder="Например: @nickname" />
+
+      <label>Формат размещения</label>
+      <select id="postType">
+        <option value="story_photo">Сторис — баннер</option>
+        <option value="story_video">Сторис — видео</option>
+        <option value="feed_banner">Лента — рекламный баннер</option>
+        <option value="feed_free">Лента — свободное фото</option>
+      </select>
+
+      <label>Материал (фото или видео)</label>
+      <div class="upload-box">
+        <input type="file" id="postMediaInput" accept="image/*,video/*" />
+        <button type="button" class="btn btn-gold tiny-btn" id="pickMediaBtn">Выбрать фото / видео</button>
+        <div id="mediaFileName" style="font-size:11px; color:var(--muted); margin-top:6px;">Файл не выбран</div>
+      </div>
+
+      <div id="textFieldWrap">
+        <label>Рекламный текст (только для ленты)</label>
+        <textarea id="postText" placeholder="Введите текст для копирования…"></textarea>
+      </div>
+
+      <label class="perm-check" id="repeatFortnightWrap"><input type="checkbox" id="repeatFortnight" /> Повторять каждые 14 дней до конца следующего месяца</label>
+      <label>Примечание (необязательно)</label>
+      <input type="text" id="postNote" placeholder="Комментарий к публикации" />
+
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="closePostModal">Отмена</button>
+        <button class="btn btn-primary" id="savePostBtn">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT / ADD ACCOUNT & PERMISSIONS -->
+  <div class="modal-backdrop" id="accountModal">
+    <div class="modal">
+      <h3 id="accountModalTitle">Редактировать аккаунт</h3>
+      <input type="hidden" id="oldAccountKey" />
+
+      <label>Telegram @username</label>
+      <input type="text" id="accUsername" placeholder="@nickname" />
+
+      <label>Роль</label>
+      <select id="accRole">
+        <option value="founder">Основатель / владелец</option>
+        <option value="admin">Админ</option>
+        <option value="member">Команда (по умолчанию)</option>
+      </select>
+
+      <label>Что разрешено:</label>
+      <label class="perm-check"><input type="checkbox" id="permEditSchedule" /> Редактировать расписание и посты</label>
+      <label class="perm-check"><input type="checkbox" id="permUploadMedia" /> Прикреплять фото и видео</label>
+      <label class="perm-check"><input type="checkbox" id="permMarkDone" checked /> Отмечать публикации выполненными</label>
+      <label class="perm-check"><input type="checkbox" id="permManageUsers" /> Одобрять доступ и менять ники/права</label>
+
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="closeAccountModal">Отмена</button>
+        <button class="btn btn-primary" id="saveAccountBtn">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="notificationsModal"><div class="modal"><div class="section-heading"><h3 style="margin:0;">Уведомления</h3><button class="btn btn-ghost tiny-btn" id="closeNotificationsBtn">Закрыть</button></div><div id="notificationsList"></div></div></div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ВСТАВЬТЕ URL вашего Cloudflare Worker после его публикации, например:
+    // window.MATSUO_API_BASE = "https://matsuo-api.<ваш-аккаунт>.workers.dev";
+    window.MATSUO_API_BASE = window.MATSUO_API_BASE || window.location.origin;
+    const STORAGE_KEY = "matsuo_add_planner_v3_preview";
+    const INSTALL_ASKED_KEY = "matsuo_shortcut_asked_v3";
+
+    // После публикации Worker укажите его публичный URL в MATSUO_API_BASE.
+    // Пример: window.MATSUO_API_BASE = "https://matsuo-api.example.workers.dev";
+    // API contract: GET /api/state и PUT /api/state; оба запроса получают
+    // X-Telegram-Init-Data для серверной проверки подписи Telegram.
+    const API_BASE = String(window.MATSUO_API_BASE || window.location.origin).replace(/\/$/, "");
+    const BOT_USERNAME = "MatsuoAddPlannerBot";
+    const tg = window.Telegram && window.Telegram.WebApp;
+    const inTelegram = !!(tg && tg.initData);
+
+    const TYPE_LABELS = {
+      story_photo: "Сторис · баннер",
+      story_video: "Сторис · видео",
+      feed_banner: "Лента · рекламный баннер",
+      feed_free: "Лента · свободное фото"
+    };
+
+    function isStoryType(type) {
+      return type === "story_photo" || type === "story_video";
+    }
+
+    function getMoscowNow() {
+      const now = new Date();
+      const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+      return new Date(utc + 3 * 3600000);
+    }
+
+    function formatMskTimestamp() {
+      const msk = getMoscowNow();
+      const d = String(msk.getDate()).padStart(2, "0");
+      const mo = String(msk.getMonth() + 1).padStart(2, "0");
+      const h = String(msk.getHours()).padStart(2, "0");
+      const mi = String(msk.getMinutes()).padStart(2, "0");
+      return `${d}.${mo} в ${h}:${mi} МСК`;
+    }
+
+    function getCurrentMondayKey() {
+      const d = getMoscowNow();
+      d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    }
+
+    function getFeedRotationType(dateKey) {
+      const startKey = state?.rotationStart || getCurrentMondayKey();
+      const date = Date.parse(`${dateKey}T00:00:00Z`);
+      const start = Date.parse(`${startKey}T00:00:00Z`);
+      const days = Math.floor((date - start) / 86400000);
+      const week = Math.floor(days / 7);
+      return ((week % 2) + 2) % 2 === 0 ? "feed_free" : "feed_banner";
+    }
+
+    function addDaysToKey(key, days) {
+      const d=new Date(`${key}T00:00:00Z`);d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);
+    }
+
+    function getEndOfNextMonthKey(key) {
+      const d=new Date(`${key}T00:00:00Z`);
+      return new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+2,0)).toISOString().slice(0,10);
+    }
+
+    function getProjectDefaultType(project, dateKey) {
+      if (project === "Matsuo Agency") return "story_photo";
+      if (project === "Matsuo Chat") return "story_video";
+      return getFeedRotationType(dateKey || selectedDate);
+    }
+
+    function isTypeAllowedForProject(project, type) {
+      if (project === "Matsuo Agency") return type === "story_photo";
+      if (project === "Matsuo Chat") return type === "story_video";
+      return type === "feed_free" || type === "feed_banner";
+    }
+
+    function get14Days() {
+      const msk = getMoscowNow();
+      if (msk.getHours() < 6) msk.setDate(msk.getDate() - 1);
+      const list = [];
+      const dows = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+      const months = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+      for (let i = 0; i < 14; i++) {
+        const d = new Date(msk.getFullYear(), msk.getMonth(), msk.getDate() + i);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        list.push({ key, dow: dows[d.getDay()], num: d.getDate(), label: `${d.getDate()} ${months[d.getMonth()]}` });
+      }
+      return list;
+    }
+
+    function createInitialState() {
+      return {
+        accounts: {}, requests: [], posts: [], journal: [], rotationStart: getCurrentMondayKey()
+      };
+    }
+
+    let state = loadState();
+    let days14 = get14Days();
+    let selectedDate = days14[0].key;
+    let selectedProject = "ALL";
+    let currentUser = { username: "", display: "Гость" };
+    let serverConnected = false;
+    let serverSyncBusy = false;
+    let serverSyncPending = false;
+    let deferredPrompt = null;
+    let tempMedia = { data: null, type: null, name: "", file: null, key: null };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) { console.warn("Не удалось прочитать локальный кэш", e); }
+      return createInitialState();
+    }
+
+    function setConnectionStatus(mode, label) {
+      const el = document.getElementById("connectionStatus");
+      if (!el) return;
+      el.className = "connection-status" + (mode ? ` ${mode}` : "");
+      el.textContent = label;
+    }
+
+    function showSystemNotice(html) {
+      const el = document.getElementById("systemNotice");
+      if (!el) return;
+      el.innerHTML = html || "";
+      el.classList.toggle("show", !!html);
+    }
+
+    function telegramHeaders() {
+      return {
+        "Content-Type": "application/json",
+        "X-Telegram-Init-Data": (tg && tg.initData) ? tg.initData : ""
+      };
+    }
+
+    async function requestApi(path, options = {}) {
+      if (!API_BASE) throw new Error("API_BASE_NOT_CONFIGURED");
+      const response = await fetch(`${API_BASE}${path}`, {
+        ...options,
+        headers: { ...telegramHeaders(), ...(options.headers || {}) }
+      });
+      if (!response.ok) {
+        const detail = await response.text().catch(() => "");
+        throw new Error(`API ${response.status}: ${detail.slice(0, 180)}`);
+      }
+      return response.status === 204 ? null : response.json();
+    }
+
+    async function syncStateToServer() {
+      if (!API_BASE || !inTelegram) return;
+      if (serverSyncBusy) { serverSyncPending = true; return; }
+      serverSyncBusy = true;
+      try {
+        await requestApi("/api/state", { method: "PUT", body: JSON.stringify({ state }) });
+        serverConnected = true;
+        setConnectionStatus("online", "Синхронизация активна");
+        showSystemNotice("");
+      } catch (error) {
+        serverConnected = false;
+        setConnectionStatus("error", "Нет связи с сервером");
+        showSystemNotice("<strong>Синхронизация недоступна.</strong> Изменения пока сохранены только на этом устройстве. Проверьте адрес Worker и подключение сервера.");
+        console.error("MATSUO sync error:", error);
+      } finally {
+        serverSyncBusy = false;
+        if (serverSyncPending) { serverSyncPending = false; syncStateToServer(); }
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast("Не удалось сохранить кэш. Возможно, вложенный файл слишком большой.");
+      }
+      if (API_BASE && inTelegram) syncStateToServer();
+      if (document.getElementById("tasksList")) renderExtraViews();
+    }
+
+    async function loadStateFromServer() {
+      if (!API_BASE || !inTelegram) return false;
+      try {
+        const result = await requestApi("/api/state", { method: "GET" });
+        if (result && result.state && typeof result.state === "object") {
+          state = result.state;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        }
+        serverConnected = true;
+        setConnectionStatus("online", "Синхронизация активна");
+        showSystemNotice("");
+        return true;
+      } catch (error) {
+        serverConnected = false;
+        setConnectionStatus("error", "Сервер не подключён");
+        showSystemNotice("<strong>Режим предварительного просмотра.</strong> Сервер ещё не подключён. Данные не синхронизируются между участниками и ботом. Не используйте локальный режим для реальной командной работы.");
+        console.warn("MATSUO API unavailable:", error);
+        return false;
+      }
+    }
+
+    function normalizeUsername(u) {
+      return (u || "").trim().replace(/^@/, "").toLowerCase();
+    }
+
+    function detectTelegramUser() {
+      if (tg) {
+        try {
+          tg.ready();
+          tg.expand();
+          if (typeof tg.setHeaderColor === "function") tg.setHeaderColor("#110d0f");
+          if (typeof tg.setBackgroundColor === "function") tg.setBackgroundColor("#110d0f");
+          if (typeof tg.enableClosingConfirmation === "function") tg.enableClosingConfirmation();
+        } catch (e) { console.warn("Telegram WebApp init:", e); }
+        const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
+        if (user) {
+          const clean = normalizeUsername(user.username) || String(user.id || "");
+          currentUser = { username: clean, display: user.username ? `@${clean}` : (user.first_name || `ID ${user.id}`) };
+        }
+        return;
+      }
+      // Local preview only. This identity is not authentication and grants no server rights.
+      const saved = localStorage.getItem("matsuo_preview_user_v3");
+      const clean = normalizeUsername(saved || "bwqliji");
+      currentUser = { username: clean, display: `@${clean} · просмотр` };
+    }
+
+    function getAccount(uname) {
+      return state.accounts[uname] || null;
+    }
+
+    function getMyPerms() {
+      const acc = getAccount(currentUser.username);
+      if (!acc) return { editSchedule: false, uploadMedia: false, markDone: false, manageUsers: false };
+      return acc.perms;
+    }
+
+    function getRoleLabel(role) {
+      if (role === "founder") return "Основатель / владелец";
+      if (role === "admin") return "Админ";
+      return "Команда";
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2300);
+    }
+
+    function addJournal(text) {
+      state.journal.unshift({ time: formatMskTimestamp(), text });
+      if (state.journal.length > 60) state.journal.length = 60;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    // Немедленный системный вызов добавления на главный экран без модалки-инструкции
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      // Install prompt is intentionally not forced; browsers require a clear user action.
+    });
+
+    function triggerNativeShortcutPrompt() {
+      const tg = window.Telegram && window.Telegram.WebApp;
+      if (tg && typeof tg.addToHomeScreen === "function") {
+        try {
+          tg.addToHomeScreen();
+          return;
+        } catch (e) {}
+      }
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt = null;
+      }
+    }
+
+    function updateClock() {
+      const msk = getMoscowNow();
+      document.getElementById("mskClock").textContent =
+        `МСК: ${String(msk.getHours()).padStart(2, "0")}:${String(msk.getMinutes()).padStart(2, "0")}`;
+    }
+
+    function renderHeader() {
+      const acc = getAccount(currentUser.username);
+      const badge = document.getElementById("roleBadge");
+      document.getElementById("currentUserLabel").textContent = currentUser.display;
+      if (acc) {
+        badge.textContent = getRoleLabel(acc.role);
+        badge.classList.remove("pending");
+      } else {
+        badge.textContent = "Нет доступа";
+        badge.classList.add("pending");
+      }
+      const perms = getMyPerms();
+      document.getElementById("addPostBtn").style.display = perms.editSchedule ? "inline-flex" : "none";
+      document.getElementById("addRoleForm").style.display = perms.manageUsers ? "block" : "none";
+      ["quickAddBtn","calendarAddBtn","tasksAddBtn","addPostBtn"].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display=perms.editSchedule?"inline-flex":"none";});
+      const materialsAdd = document.getElementById("materialsAddBtn"); if(materialsAdd) materialsAdd.style.display=perms.editSchedule?"inline-flex":"none";
+      const rotationCard=document.getElementById("rotationSettingsCard"); if(rotationCard) rotationCard.style.display=perms.editSchedule?"block":"none";
+      const rotationInput=document.getElementById("rotationStartInput"); if(rotationInput) rotationInput.value=state.rotationStart||getCurrentMondayKey();
+      document.getElementById("usernameInput").value = currentUser.display;
+      const identityCard = document.getElementById("usernameInput")?.closest(".card");
+      if (identityCard) identityCard.style.display = inTelegram ? "none" : "block";
+    }
+
+    function renderPendingNotice() {
+      const box = document.getElementById("pendingNotice");
+      const acc = getAccount(currentUser.username);
+      if (acc) {
+        box.innerHTML = "";
+        return;
+      }
+      const alreadyRequested = state.requests.some((r) => r.username === currentUser.username);
+      box.innerHTML = `
+        <div class="pending-box">
+          <strong>Доступ не подтверждён</strong><br/>
+          Аккаунт <strong>${escapeHtml(currentUser.display)}</strong> ожидает одобрения от владельца @chxdemv.
+          <div style="margin-top:10px;">
+            ${alreadyRequested
+              ? `<span style="color:var(--warning); font-weight:600;">Запрос отправлен ✓</span>`
+              : `<button class="btn btn-gold tiny-btn" id="sendRequestBtn">Запросить доступ</button>`}
+          </div>
+        </div>
+      `;
+      const btn = document.getElementById("sendRequestBtn");
+      if (btn) {
+        btn.onclick = async () => {
+          try {
+            const result = await requestApi("/api/access/request", { method: "POST", body: "{}" });
+            if (result.status === "active") { await loadStateFromServer(); renderHeader(); renderPosts(); }
+            else { btn.disabled = true; btn.textContent = "Запрос отправлен ✓"; showToast("Заявка отправлена владельцу"); }
+          } catch (error) { showToast("Не удалось отправить заявку. Откройте Mini App через Telegram."); }
+        };
+      }
+    }
+
+    function renderDayStrip() {
+      const el = document.getElementById("dayStrip");
+      el.innerHTML = "";
+      days14.forEach((d) => {
+        const dayPosts = state.posts.filter((p) => p.date === d.key);
+        const pill = document.createElement("button");
+        pill.className = "day-pill" + (d.key === selectedDate ? " active" : "");
+        const dots = dayPosts.slice(0, 4).map((p) => `<span class="dot ${p.done ? "done" : ""}"></span>`).join("");
+        pill.innerHTML = `<div class="dow">${d.dow}</div><div class="num">${d.num}</div><div class="dots">${dots}</div>`;
+        pill.onclick = () => { selectedDate = d.key; renderDayStrip(); renderPosts(); };
+        el.appendChild(pill);
+      });
+    }
+
+    function renderPosts() {
+      const perms = getMyPerms();
+      const dayInfo = days14.find((d) => d.key === selectedDate) || { label: selectedDate };
+      const filtered = state.posts
+        .filter((p) => p.date === selectedDate)
+        .filter((p) => selectedProject === "ALL" || p.project === selectedProject)
+        .sort((a, b) => a.time.localeCompare(b.time));
+
+      document.getElementById("selectedDayTitle").textContent = `План на ${dayInfo.label}`;
+      document.getElementById("selectedDayCount").textContent = `${filtered.length} размещ.`;
+
+      const container = document.getElementById("postsList");
+      if (!getAccount(currentUser.username)) {
+        container.innerHTML = `<div class="empty-state">После одобрения доступа здесь откроется расписание.</div>`;
+        return;
+      }
+      if (!filtered.length) {
+        container.innerHTML = `<div class="empty-state">На этот день размещений нет.</div>`;
+        return;
+      }
+
+      container.innerHTML = "";
+      filtered.forEach((p) => {
+        const story = isStoryType(p.type);
+        const card = document.createElement("div");
+        card.className = "card" + (p.done ? " done" : "");
+
+        let mediaHtml = "";
+        if (p.mediaData) {
+          if (p.mediaType && p.mediaType.startsWith("video/")) {
+            mediaHtml = `<div class="media-preview"><video src="${p.mediaData}" controls playsinline></video><div class="media-caption"><span>${escapeHtml(p.mediaName || "Видео")}</span></div></div>`;
+          } else {
+            mediaHtml = `<div class="media-preview"><img src="${p.mediaData}" alt="Материал" /><div class="media-caption"><span>${escapeHtml(p.mediaName || "Фото")}</span></div></div>`;
+          }
+        }
+
+        const textHtml = (!story && p.text)
+          ? `<div class="ad-text">${escapeHtml(p.text)}</div>`
+          : "";
+
+        const copyBtn = (!story && p.text)
+          ? `<button class="btn btn-ghost" data-action="copy">Скопировать текст</button>`
+          : "";
+
+        const doneBtn = perms.markDone
+          ? `<button class="btn ${p.done ? "btn-ghost" : "btn-success"}" data-action="toggleDone">${p.done ? "Снять отметку" : "✓ Опубликовано"}</button>`
+          : "";
+
+        const editBtns = perms.editSchedule
+          ? `<button class="btn btn-ghost" data-action="edit">Изменить</button>
+             <button class="btn btn-danger" data-action="delete">Удалить</button>`
+          : "";
+
+        card.innerHTML = `
+          <div class="card-top">
+            <div>
+              <span class="project-tag">${escapeHtml(p.project)}</span>
+              <span class="type-pill">${escapeHtml(TYPE_LABELS[p.type] || p.type)}</span>
+              <div class="card-meta">${escapeHtml(p.account)}</div>
+            </div>
+            <div class="time-badge">${escapeHtml(p.time)} МСК</div>
+          </div>
+          ${p.assignedTo ? `<div class="ad-note">Ответственный: @${escapeHtml(p.assignedTo)}</div>` : ""}
+          ${p.done ? `<div class="done-banner">✓ Опубликовано: <strong>${escapeHtml(p.doneBy)}</strong> · ${escapeHtml(p.doneAt)}</div>` : ""}
+          ${mediaHtml}
+          ${textHtml}
+          ${p.note ? `<div class="ad-note">Примечание: ${escapeHtml(p.note)}</div>` : ""}
+          <div class="card-actions">
+            ${copyBtn}
+            ${doneBtn}
+            ${editBtns}
+          </div>
+        `;
+
+        const cBtn = card.querySelector('[data-action="copy"]');
+        if (cBtn) {
+          cBtn.onclick = async () => {
+            try { await navigator.clipboard.writeText(p.text); showToast("Текст скопирован"); }
+            catch (e) { showToast("Не удалось скопировать"); }
+          };
+        }
+
+        const dBtn = card.querySelector('[data-action="toggleDone"]');
+        if (dBtn) {
+          dBtn.onclick = () => {
+            if (!p.done) {
+              p.done = true; p.doneBy = currentUser.display; p.doneAt = formatMskTimestamp();
+              addJournal(`${currentUser.display} отметил(а) опубликованным: ${p.project} (${p.time} МСК)`);
+            } else {
+              p.done = false; p.doneBy = null; p.doneAt = null;
+              addJournal(`${currentUser.display} снял(а) отметку: ${p.project} (${p.time} МСК)`);
+            }
+            saveState(); renderDayStrip(); renderPosts(); renderStats();
+          };
+        }
+
+        const eBtn = card.querySelector('[data-action="edit"]');
+        if (eBtn) eBtn.onclick = () => openPostModal(p);
+
+        const delBtn = card.querySelector('[data-action="delete"]');
+        if (delBtn) {
+          delBtn.onclick = () => {
+            state.posts = state.posts.filter((i) => i.id !== p.id);
+            addJournal(`${currentUser.display} удалил(а): ${p.project} (${p.date} ${p.time})`);
+            saveState(); renderDayStrip(); renderPosts(); renderStats();
+          };
+        }
+
+        container.appendChild(card);
+      });
+    }
+
+    function renderStats() {
+      const valid = new Set(days14.map((d) => d.key));
+      const inRange = state.posts.filter((p) => valid.has(p.date));
+      document.getElementById("statTotal").textContent = inRange.length;
+      document.getElementById("statDone").textContent = inRange.filter((p) => p.done).length;
+      document.getElementById("journalList").innerHTML = state.journal
+        .map((j) => `<div class="log-item"><span class="log-time">${escapeHtml(j.time)}</span> — ${escapeHtml(j.text)}</div>`)
+        .join("");
+    }
+
+    function renderRequests() {
+      const perms = getMyPerms();
+      const card = document.getElementById("requestsCard");
+      if (!perms.manageUsers || !state.requests.length) {
+        card.style.display = "none";
+        return;
+      }
+      card.style.display = "block";
+      const list = document.getElementById("requestsList");
+      list.innerHTML = state.requests.map((r) => `
+        <div class="user-row">
+          <div class="user-row-top">
+            <div><strong>${escapeHtml(r.displayName || `@${r.username}`)}</strong> <span style="font-size:11px; color:var(--muted);">· ${escapeHtml(r.time)}</span></div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-success tiny-btn" data-approve="${escapeHtml(r.username)}">Одобрить</button>
+              <button class="btn btn-danger tiny-btn" data-deny="${escapeHtml(r.username)}">Отклонить</button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+
+      list.querySelectorAll("[data-approve]").forEach((btn) => {
+        btn.onclick = async () => {
+          const uname = btn.getAttribute("data-approve");
+          const req = state.requests.find(x => x.username === uname);
+          if (!req?.telegramId) { showToast("Не удалось определить Telegram ID заявки"); return; }
+          try { await requestApi("/api/access/decision", { method: "POST", body: JSON.stringify({ telegramId: req.telegramId, action: "approve" }) }); await loadStateFromServer(); renderRequests(); renderRoles(); renderPosts(); renderStats(); showToast(`Доступ выдан: @${uname}`); }
+          catch (error) { showToast("Не удалось одобрить заявку"); }
+        };
+      });
+      list.querySelectorAll("[data-deny]").forEach((btn) => {
+        btn.onclick = async () => {
+          const uname = btn.getAttribute("data-deny");
+          const req = state.requests.find(x => x.username === uname);
+          if (!req?.telegramId) { showToast("Не удалось определить Telegram ID заявки"); return; }
+          try { await requestApi("/api/access/decision", { method: "POST", body: JSON.stringify({ telegramId: req.telegramId, action: "deny" }) }); await loadStateFromServer(); renderRequests(); showToast("Заявка отклонена"); }
+          catch (error) { showToast("Не удалось отклонить заявку"); }
+        };
+      });
+    }
+
+    function renderRoles() {
+      const perms = getMyPerms();
+      const list = document.getElementById("rolesList");
+      list.innerHTML = Object.entries(state.accounts).map(([uname, info]) => `
+        <div class="user-row">
+          <div class="user-row-top">
+            <div>
+              <strong>@${escapeHtml(uname)}</strong>
+              <span class="role-badge" style="margin-left:6px;">${getRoleLabel(info.role)}</span>
+            </div>
+            ${perms.manageUsers ? `<div style="display:flex; gap:6px;">
+              <button class="btn btn-ghost tiny-btn" data-edit-acc="${escapeHtml(uname)}">Изменить</button>
+              ${uname !== currentUser.username ? `<button class="btn btn-danger tiny-btn" data-del-acc="${escapeHtml(uname)}">✕</button>` : ""}
+            </div>` : ""}
+          </div>
+          <div class="perm-tags">
+            <span class="perm-tag ${info.perms.editSchedule ? "on" : ""}">Расписание</span>
+            <span class="perm-tag ${info.perms.uploadMedia ? "on" : ""}">Фото/видео</span>
+            <span class="perm-tag ${info.perms.markDone ? "on" : ""}">Отметки</span>
+            <span class="perm-tag ${info.perms.manageUsers ? "on" : ""}">Управление доступом</span>
+          </div>
+        </div>
+      `).join("");
+
+      list.querySelectorAll("[data-edit-acc]").forEach((btn) => {
+        btn.onclick = () => openAccountModal(btn.getAttribute("data-edit-acc"));
+      });
+      list.querySelectorAll("[data-del-acc]").forEach((btn) => {
+        btn.onclick = () => {
+          const uname = btn.getAttribute("data-del-acc");
+          delete state.accounts[uname];
+          addJournal(`${currentUser.display} удалил(а) аккаунт @${uname}`);
+          saveState(); renderRoles(); renderStats(); showToast("Аккаунт удалён");
+        };
+      });
+    }
+
+    let activeTaskFilter = "all";
+    let activeMaterialFilter = "all";
+
+    function renderCalendar() {
+      const strip = document.getElementById("calendarDayStrip");
+      const postsBox = document.getElementById("calendarPosts");
+      if (!strip || !postsBox) return;
+      strip.innerHTML = "";
+      days14.forEach((d) => {
+        const b = document.createElement("button");
+        b.className = "day-pill" + (d.key === selectedDate ? " active" : "");
+        b.innerHTML = `<div class="dow">${d.dow}</div><div class="num">${d.num}</div><div class="dots">${state.posts.filter(p=>p.date===d.key).slice(0,4).map(p=>`<span class="dot ${p.done?"done":""}"></span>`).join("")}</div>`;
+        b.onclick = () => { selectedDate=d.key; renderDayStrip(); renderPosts(); renderCalendar(); };
+        strip.appendChild(b);
+      });
+      const day = days14.find(d=>d.key===selectedDate);
+      document.getElementById("calendarDateTitle").textContent = day ? `План · ${day.label}` : selectedDate;
+      const items = state.posts.filter(p=>p.date===selectedDate).sort((a,b)=>a.time.localeCompare(b.time));
+      postsBox.innerHTML = items.length ? items.map(p=>`<div class="log-item"><span class="log-time">${escapeHtml(p.time)}</span> · <strong>${escapeHtml(p.project)}</strong><div>${escapeHtml(TYPE_LABELS[p.type]||p.type)}${p.assignedTo?` · @${escapeHtml(p.assignedTo)}`:""}</div></div>`).join("") : `<div class="empty-state">На выбранный день задач пока нет.</div>`;
+    }
+
+    function renderTasks() {
+      const box = document.getElementById("tasksList"); if (!box) return;
+      const q = (document.getElementById("taskSearch")?.value || "").toLowerCase().trim();
+      const today = get14Days()[0].key;
+      let items = [...state.posts].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+      if (activeTaskFilter === "today") items = items.filter(p=>p.date===today);
+      if (activeTaskFilter === "upcoming") items = items.filter(p=>!p.done && p.date>=today);
+      if (activeTaskFilter === "done") items = items.filter(p=>p.done);
+      if (activeTaskFilter === "archive") items = items.filter(p=>p.date<today);
+      if (q) items = items.filter(p=>`${p.project} ${p.account} ${p.note||""} ${p.assignedTo||""}`.toLowerCase().includes(q));
+      box.innerHTML = items.length ? items.map(p=>`<div class="task-row ${p.done?"done":""}"><div class="task-top"><div><div class="task-name">${escapeHtml(p.project)} · ${escapeHtml(TYPE_LABELS[p.type]||p.type)}</div><div class="task-meta">${escapeHtml(p.date)} · ${escapeHtml(p.time)} МСК${p.assignedTo?` · @${escapeHtml(p.assignedTo)}`:""}</div></div><span class="role-badge">${p.done?"Готово":"Ожидает"}</span></div><div class="task-actions"><button class="btn btn-ghost tiny-btn" data-task-open="${escapeHtml(p.id)}">Открыть</button>${getMyPerms().markDone?`<button class="btn ${p.done?"btn-ghost":"btn-success"} tiny-btn" data-task-done="${escapeHtml(p.id)}">${p.done?"Снять отметку":"Отметить готовым"}</button>`:""}</div></div>`).join("") : `<div class="empty-state">Задач не найдено.</div>`;
+      box.querySelectorAll("[data-task-open]").forEach(b=>b.onclick=()=>{const p=state.posts.find(x=>x.id===b.dataset.taskOpen);if(!p)return;selectedDate=p.date;document.querySelector('[data-tab="home"]').click();renderDayStrip();renderPosts();});
+      box.querySelectorAll("[data-task-done]").forEach(b=>b.onclick=()=>{const p=state.posts.find(x=>x.id===b.dataset.taskDone);if(!p)return;p.done=!p.done;p.doneBy=p.done?currentUser.display:null;p.doneAt=p.done?formatMskTimestamp():null;addJournal(`${currentUser.display} обновил(а) статус задачи ${p.project}`);saveState();renderExtraViews();renderPosts();renderStats();});
+    }
+
+    function renderMaterials() {
+      const box=document.getElementById("materialsGrid");if(!box)return;
+      let items=state.posts.filter(p=>p.mediaData);
+      if(activeMaterialFilter==="image")items=items.filter(p=>(p.mediaType||"").startsWith("image/"));
+      if(activeMaterialFilter==="video")items=items.filter(p=>(p.mediaType||"").startsWith("video/"));
+      box.innerHTML=items.length?items.map(p=>`<div class="material-tile" data-material-open="${escapeHtml(p.id)}">${(p.mediaType||"").startsWith("video/")?`<video src="${escapeHtml(p.mediaData)}" muted playsinline></video>`:`<img src="${escapeHtml(p.mediaData)}" alt="Материал" loading="lazy">`}<div class="material-info"><strong>${escapeHtml(p.project)}</strong><span>${escapeHtml(p.mediaName||"Материал")} · ${escapeHtml(p.date)}</span></div></div>`).join(""):`<div class="empty-state" style="grid-column:1/-1;">Материалов пока нет. Добавьте размещение и прикрепите фото или видео.</div>`;
+      box.querySelectorAll("[data-material-open]").forEach(el=>el.onclick=()=>{const p=state.posts.find(x=>x.id===el.dataset.materialOpen);if(p){selectedDate=p.date;openPostModal(p);}});
+    }
+
+    function renderNotifications() {
+      const box=document.getElementById("notificationsList");if(!box)return;
+      const today=get14Days()[0].key;
+      const upcoming=state.posts.filter(p=>!p.done&&p.date>=today).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).slice(0,5);
+      const journal=state.journal.slice(0,6);
+      const rows=[...upcoming.map(p=>`<div class="log-item"><span class="log-time">${escapeHtml(p.date)} ${escapeHtml(p.time)}</span> · Напоминание: ${escapeHtml(p.project)}${p.assignedTo?` · @${escapeHtml(p.assignedTo)}`:""}</div>`),...journal.map(j=>`<div class="log-item"><span class="log-time">${escapeHtml(j.time)}</span> · ${escapeHtml(j.text)}</div>`)];
+      box.innerHTML=rows.length?rows.join(""):`<div class="empty-state">Новых уведомлений нет.</div>`;
+    }
+
+    function renderExtraViews(){renderCalendar();renderTasks();renderMaterials();renderNotifications();}
+
+    function syncPostTypeUI() {
+      const project=document.getElementById("postProject").value;
+      const date=document.getElementById("postDate").value||selectedDate;
+      const typeSelect=document.getElementById("postType");
+      [...typeSelect.options].forEach(option=>{option.hidden=!isTypeAllowedForProject(project,option.value);});
+      if(!isTypeAllowedForProject(project,typeSelect.value)) typeSelect.value=getProjectDefaultType(project,date);
+      const type = typeSelect.value;
+      const story = isStoryType(type);
+      document.getElementById("textFieldWrap").style.display = story ? "none" : "block";
+      document.getElementById("postMediaInput").accept = type === "story_video" ? "video/*" : (type === "story_photo" ? "image/*" : "image/*,video/*");
+    }
+
+    function openPostModal(post = null) {
+      document.getElementById("postModalTitle").textContent = post ? "Редактировать размещение" : "Новое размещение";
+      document.getElementById("editPostId").value = post ? post.id : "";
+      document.getElementById("postDate").value = post ? post.date : selectedDate;
+      document.getElementById("postTime").value = post ? post.time : "14:00";
+      document.getElementById("postProject").value = post ? post.project : "Matsuo Agency";
+      document.getElementById("postAccount").value = post ? post.account : "@matsuo.agency";
+      document.getElementById("postAssignee").value = post ? (post.assignedTo ? `@${post.assignedTo}` : "") : "";
+      document.getElementById("postType").value = post ? post.type : getProjectDefaultType(document.getElementById("postProject").value, post ? post.date : selectedDate);
+      document.getElementById("postText").value = post ? (post.text || "") : "";
+      document.getElementById("postNote").value = post ? (post.note || "") : "";
+      document.getElementById("repeatFortnight").checked = false;
+      document.getElementById("repeatFortnightWrap").style.display = post ? "none" : "flex";
+      tempMedia = {
+        data: post ? (post.mediaData || null) : null,
+        type: post ? (post.mediaType || null) : null,
+        name: post ? (post.mediaName || "") : "", file: null, key: post ? (post.mediaKey || null) : null
+      };
+      document.getElementById("mediaFileName").textContent = tempMedia.name || "Файл не выбран";
+      syncPostTypeUI();
+      document.getElementById("pickMediaBtn").disabled = !getMyPerms().uploadMedia;
+      document.getElementById("postModal").classList.add("open");
+    }
+
+    function openAccountModal(uname = null) {
+      document.getElementById("accountModalTitle").textContent = uname ? "Редактировать аккаунт" : "Новый аккаунт";
+      document.getElementById("oldAccountKey").value = uname || "";
+      if (uname && state.accounts[uname]) {
+        const info = state.accounts[uname];
+        document.getElementById("accUsername").value = `@${uname}`;
+        document.getElementById("accRole").value = info.role;
+        document.getElementById("permEditSchedule").checked = !!info.perms.editSchedule;
+        document.getElementById("permUploadMedia").checked = !!info.perms.uploadMedia;
+        document.getElementById("permMarkDone").checked = !!info.perms.markDone;
+        document.getElementById("permManageUsers").checked = !!info.perms.manageUsers;
+      } else {
+        document.getElementById("accUsername").value = "";
+        document.getElementById("accRole").value = "admin";
+        document.getElementById("permEditSchedule").checked = true;
+        document.getElementById("permUploadMedia").checked = true;
+        document.getElementById("permMarkDone").checked = true;
+        document.getElementById("permManageUsers").checked = false;
+      }
+      document.getElementById("accountModal").classList.add("open");
+    }
+
+    // Events
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.getAttribute("data-tab");
+        document.querySelectorAll(".section").forEach((s) => s.classList.remove("active"));
+        document.getElementById(`tab-${tab}`).classList.add("active");
+        renderExtraViews();
+      };
+    });
+
+    document.querySelectorAll("#projectFilters .chip").forEach((chip) => {
+      chip.onclick = () => {
+        document.querySelectorAll("#projectFilters .chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        selectedProject = chip.getAttribute("data-project");
+        renderPosts();
+      };
+    });
+
+    document.getElementById("saveRotationBtn").onclick = () => {
+      if(!getMyPerms().editSchedule){showToast("Недостаточно прав");return;}
+      const value=document.getElementById("rotationStartInput").value;
+      if(!value){showToast("Выберите дату начала недели 1");return;}
+      state.rotationStart=value;addJournal(`${currentUser.display} изменил(а) начало двухнедельной ротации на ${value}`);saveState();renderHeader();renderExtraViews();showToast("Ротация сохранена");
+    };
+    document.getElementById("quickAddBtn").onclick = () => openPostModal();
+    document.getElementById("calendarAddBtn").onclick = () => openPostModal();
+    document.getElementById("tasksAddBtn").onclick = () => openPostModal();
+    document.getElementById("materialsAddBtn").onclick = () => openPostModal();
+    document.getElementById("openNotificationsBtn").onclick = () => { renderNotifications(); document.getElementById("notificationsModal").classList.add("open"); };
+    document.getElementById("closeNotificationsBtn").onclick = () => document.getElementById("notificationsModal").classList.remove("open");
+    document.getElementById("taskSearch").oninput = renderTasks;
+    document.querySelectorAll("[data-task-filter]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-task-filter]").forEach(x=>x.classList.remove("active"));b.classList.add("active");activeTaskFilter=b.dataset.taskFilter;renderTasks();});
+    document.querySelectorAll("[data-material-filter]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-material-filter]").forEach(x=>x.classList.remove("active"));b.classList.add("active");activeMaterialFilter=b.dataset.materialFilter;renderMaterials();});
+
+    document.getElementById("postType").onchange = syncPostTypeUI;
+    document.getElementById("postProject").onchange = () => { document.getElementById("postType").value=getProjectDefaultType(document.getElementById("postProject").value,document.getElementById("postDate").value||selectedDate);syncPostTypeUI(); };
+    document.getElementById("postDate").onchange = () => { if (["Matsuo Dispatch","Matsuo KF"].includes(document.getElementById("postProject").value)) document.getElementById("postType").value=getProjectDefaultType(document.getElementById("postProject").value,document.getElementById("postDate").value);syncPostTypeUI(); };
+    document.getElementById("pickMediaBtn").onclick = () => document.getElementById("postMediaInput").click();
+    document.getElementById("postMediaInput").onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      tempMedia = { data: null, type: file.type, name: file.name, file, key: null };
+      document.getElementById("mediaFileName").textContent = file.name;
+    };
+
+    document.getElementById("addPostBtn").onclick = () => openPostModal();
+    document.getElementById("closePostModal").onclick = () => document.getElementById("postModal").classList.remove("open");
+
+    document.getElementById("savePostBtn").onclick = async () => {
+      const id = document.getElementById("editPostId").value;
+      const date = document.getElementById("postDate").value;
+      const time = document.getElementById("postTime").value || "14:00";
+      const project = document.getElementById("postProject").value;
+      const account = document.getElementById("postAccount").value.trim() || "@matsuo";
+      const assignedTo = document.getElementById("postAssignee").value.trim().replace(/^@/, "").toLowerCase();
+      const type = document.getElementById("postType").value;
+      const text = isStoryType(type) ? "" : document.getElementById("postText").value.trim();
+      const note = document.getElementById("postNote").value.trim();
+      const repeatFortnight = !id && document.getElementById("repeatFortnight").checked;
+
+      if (!date) { showToast("Укажи дату"); return; }
+      if (!isTypeAllowedForProject(project,type)) { showToast("Для этого проекта доступен другой формат"); return; }
+      if (!isStoryType(type) && !text) { showToast("Для ленты нужен текст"); return; }
+
+      const saveBtn = document.getElementById("savePostBtn");
+      saveBtn.disabled = true; saveBtn.textContent = "Сохраняю…";
+      try {
+        if (tempMedia.file) {
+          const form = new FormData(); form.append("file", tempMedia.file);
+          const uploaded = await fetch(`${API_BASE}/api/media`, { method: "POST", headers: { "X-Telegram-Init-Data": (tg && tg.initData) ? tg.initData : "" }, body: form });
+          if (!uploaded.ok) throw new Error(await uploaded.text());
+          const mediaResult = await uploaded.json();
+          tempMedia.data = mediaResult.mediaUrl; tempMedia.key = mediaResult.key; tempMedia.file = null;
+        }
+      } catch (error) {
+        showToast("Не удалось загрузить файл. Проверьте доступ и размер (до 18 МБ).");
+        saveBtn.disabled = false; saveBtn.textContent = "Сохранить"; return;
+      }
+      const payload = {
+        date, time, project, account, type, text, note, assignedTo, repeatFortnight,
+        mediaData: tempMedia.data, mediaType: tempMedia.type, mediaName: tempMedia.name, mediaKey: tempMedia.key
+      };
+
+      if (id) {
+        const idx = state.posts.findIndex((p) => p.id === id);
+        if (idx !== -1) state.posts[idx] = { ...state.posts[idx], ...payload };
+        addJournal(`${currentUser.display} обновил(а): ${project} (${TYPE_LABELS[type]})`);
+      } else {
+        state.posts.push({ id: "p_" + Date.now(), ...payload, done: false, doneBy: null, doneAt: null });
+        let repeated = 0;
+        if (repeatFortnight) {
+          const lastDate=getEndOfNextMonthKey(date);
+          for(let nextDate=addDaysToKey(date,14);nextDate<=lastDate;nextDate=addDaysToKey(nextDate,14)) {
+            const exists=state.posts.some(p=>p.date===nextDate&&p.time===time&&p.project===project&&p.account===account);
+            if(exists) continue;
+            const repeatedType=getProjectDefaultType(project,nextDate);
+            state.posts.push({ ...state.posts[state.posts.length-1], id:`p_${Date.now()}_${++repeated}`, date:nextDate, type:repeatedType, text:isStoryType(repeatedType)?"":text, done:false, doneBy:null, doneAt:null, repeatFortnight:true });
+          }
+        }
+        addJournal(`${currentUser.display} добавил(а): ${project} (${TYPE_LABELS[type]})${repeated?` · повторов: ${repeated}`:""}`);
+      }
+      selectedDate = date;
+      saveState();
+      document.getElementById("postModal").classList.remove("open");
+      renderDayStrip(); renderPosts(); renderStats();
+      showToast("Сохранено");
+      saveBtn.disabled = false; saveBtn.textContent = "Сохранить";
+    };
+
+    document.getElementById("applyUsernameBtn").onclick = () => {
+      if (inTelegram) { showToast("В Telegram профиль определяется автоматически"); return; }
+      const clean = normalizeUsername(document.getElementById("usernameInput").value);
+      if (!clean) { showToast("Введи @username"); return; }
+      currentUser = { username: clean, display: `@${clean} · просмотр` };
+      localStorage.setItem("matsuo_preview_user_v3", clean);
+      renderHeader(); renderPendingNotice(); renderPosts(); renderRequests(); renderRoles();
+      showToast("Режим просмотра переключён");
+    };
+
+    function openPlannerBot() {
+      const url = `https://t.me/${BOT_USERNAME}`;
+      if (tg && typeof tg.openTelegramLink === "function") tg.openTelegramLink(url);
+      else window.open(url, "_blank", "noopener,noreferrer");
+    }
+    document.getElementById("openBotBtn").onclick = openPlannerBot;
+    document.getElementById("openBotSettingsBtn").onclick = openPlannerBot;
+
+    document.getElementById("openAddUserBtn").onclick = () => openAccountModal(null);
+    document.getElementById("closeAccountModal").onclick = () => document.getElementById("accountModal").classList.remove("open");
+
+    document.getElementById("saveAccountBtn").onclick = () => {
+      const oldKey = document.getElementById("oldAccountKey").value;
+      const newKey = normalizeUsername(document.getElementById("accUsername").value);
+      if (!newKey) { showToast("Укажи @username"); return; }
+
+      const updated = {
+        role: document.getElementById("accRole").value,
+        perms: {
+          editSchedule: document.getElementById("permEditSchedule").checked,
+          uploadMedia: document.getElementById("permUploadMedia").checked,
+          markDone: document.getElementById("permMarkDone").checked,
+          manageUsers: document.getElementById("permManageUsers").checked
+        }
+      };
+
+      if (oldKey && oldKey !== newKey) {
+        delete state.accounts[oldKey];
+        if (currentUser.username === oldKey) {
+          currentUser = { username: newKey, display: `@${newKey}` };
+          localStorage.setItem("matsuo_active_user_v2", newKey);
+        }
+      }
+      state.accounts[newKey] = updated;
+      addJournal(`${currentUser.display} обновил(а) аккаунт @${newKey} (${getRoleLabel(updated.role)})`);
+      saveState();
+      document.getElementById("accountModal").classList.remove("open");
+      renderHeader(); renderPendingNotice(); renderRoles(); renderPosts(); renderStats();
+      showToast("Аккаунт сохранён");
+    };
+
+    // Bootstrap: Telegram identity first, then load the shared server state.
+    async function bootstrap() {
+      detectTelegramUser();
+      if (inTelegram) {
+        state = createInitialState(); // Never trust a browser cache as a Telegram account or permission source.
+        setConnectionStatus("", "Подключение к серверу…");
+        if (!API_BASE) {
+          setConnectionStatus("error", "Сервер не настроен");
+          showSystemNotice("<strong>Внимание:</strong> интерфейс открыт в Telegram, но адрес серверного API ещё не задан. Сейчас изменения сохраняются только локально и не видны другим участникам или боту.");
+        } else {
+          await loadStateFromServer();
+        }
+      } else {
+        setConnectionStatus("", "Локальный просмотр");
+        showSystemNotice("<strong>Предварительный просмотр.</strong> Откройте приложение через Telegram для авторизации. Здесь данные хранятся только в этом браузере.");
+      }
+      updateClock();
+      renderHeader();
+      renderPendingNotice();
+      renderDayStrip();
+      renderPosts();
+      renderStats();
+      renderRoles();
+      renderRequests();
+      renderExtraViews();
+      document.getElementById("profileUserLabel").textContent = currentUser.display;
+      if(!state.rotationStart) { state.rotationStart=getCurrentMondayKey(); if(getMyPerms().editSchedule) saveState(); }
+    }
+
+    bootstrap();
+    setInterval(updateClock, 30000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && inTelegram && API_BASE) loadStateFromServer().then(() => {
+        renderHeader(); renderPendingNotice(); renderDayStrip(); renderPosts(); renderStats(); renderRoles(); renderRequests();
+      });
+    });
+  </script>
+</body>
+</html>
